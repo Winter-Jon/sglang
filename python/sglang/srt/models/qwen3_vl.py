@@ -1323,10 +1323,16 @@ class Qwen3VLForConditionalGeneration(nn.Module):
         ]
         params_dict = dict(self.named_parameters(remove_duplicate=False))
         for name, loaded_weight in weights:
+            mapped_name = self.hf_to_sglang_mapper._map_name(name)
+            if mapped_name is None:
+                continue
+            name = mapped_name
             if "rotary_emb.inv_freq" in name:
                 continue
-            if "language_model" in name:
-                name = name.replace(r"model.language_model.", r"model.")
+            if name.startswith("language_model.model."):
+                name = name.replace(r"language_model.model.", r"model.", 1)
+            elif name.startswith("language_model.lm_head."):
+                name = name.replace(r"language_model.lm_head.", r"lm_head.", 1)
             layer_id = get_layer_id(name)
 
             # Only copy embed_tokens to lm_head when tie_word_embeddings=True

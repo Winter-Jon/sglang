@@ -296,12 +296,10 @@ class RMSNorm(MultiPlatformOp):
                     )
                     return x, residual
                 return self.forward_native(x, residual, post_residual_addition)
-            # TODO: Ideally we want to have (hidden_states+residual)+post_residual_addition.
-            # but right now we can only have hidden_states+(residual+post_residual_addition).
-            # (hidden_states+residual)+post_residual_addition != hidden_states+(residual+post_residual_addition),
-            # we probably need to add another parameter to fused_add_rmsnorm
             if post_residual_addition is not None:
-                residual = residual + post_residual_addition
+                fused_add_rmsnorm(x, residual, self.weight.data, self.variance_epsilon)
+                residual.add_(post_residual_addition)
+                return x, residual
             fused_add_rmsnorm(x, residual, self.weight.data, self.variance_epsilon)
             return x, residual
         out = rmsnorm(x, self.weight.data, self.variance_epsilon)
